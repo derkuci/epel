@@ -1,0 +1,12 @@
+Loading jemalloc through dlopen can exhaust static TLS in spoolinit and
+DRMAA clients. Let these libraries use the host process's allocator.
+
+--- a/source/libs/Makefile
++++ b/source/libs/Makefile
+@@ -54,2 +54,6 @@
+ ###############################################################################
++DLOPEN_LIBS = $(DRMAALIB_V) libspoolc$(SHAREDEXT) libspoolb$(SHAREDEXT)
++$(DLOPEN_LIBS): private override LIBS := $(filter-out -ljemalloc,$(LIBS))
++$(DLOPEN_LIBS): private override LIBRARY_LIBS := $(filter-out -ljemalloc,$(LIBRARY_LIBS))
++
+ SGELIB      = libsge$(LIBEXT)

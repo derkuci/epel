@@ -40,10 +40,6 @@
 %define username sgeadmin
 
 %global _hardened_build 1
-%if 0%{?rhel} >= 10
-# With GCC 14 LTO, test_sge_tq fails to resolve sge_sl_* from libuti.a.
-%global _lto_cflags %{nil}
-%endif
 
 # swing-layout is now in supported Fedora and EPEL6 (but not EPEL7, 8)
 %if 0%{?fedora}%{?el6}%{?suse_version}
@@ -77,8 +73,12 @@ Group:   Applications/System
 License: (SISSL and BSD and LGPLv3+ and MIT) and GPLv3+ and GFDL and others
 URL:     https://github.com/daimh/sge
 Source:  %{url}/archive/%{commit}/sge-%{commit}.tar.gz
+%if %{with java}
 Source1: IzPack-4.1.1-mod.tar.gz
+%if ! %have_layout
 Source2: swing-layout-1.0.3.tar.gz
+%endif
+%endif
 Patch2:	 sge-tcsh.patch
 Patch4:	 sge-1547.patch
 # Increase compilation version for recent JDK
@@ -88,6 +88,10 @@ Patch5:	 sge-javac.patch
 Patch6:	 sge-python.patch
 Patch7:  sge-va-list.patch
 Patch8:  sge-event-client.patch
+# With LTO and --as-needed on EL10, spoolinit can lose its jemalloc
+# dependency while libspoolc keeps it. Loading jemalloc via dlopen can
+# exhaust static TLS in both spoolinit and DRMAA clients.
+Patch9:  sge-jemalloc.patch
 
 Prefix: %{sge_home}
 
