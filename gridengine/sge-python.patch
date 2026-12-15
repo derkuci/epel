@@ -1,0 +1,18 @@
+diff -rN -u old-sge-release/source/dist/util/resources/jsv/jsv.py new-sge-release/source/dist/util/resources/jsv/jsv.py
+--- old-sge-release/source/dist/util/resources/jsv/jsv.py	2019-07-29 15:34:01.000000000 +0100
++++ new-sge-release/source/dist/util/resources/jsv/jsv.py	2019-07-29 15:34:01.000000000 +0100
+@@ -1,4 +1,4 @@
+-#!/usr/bin/python
++#!/usr/bin/python2
+ # JSV example for Python, translated from jsv.sh (so inherits the licence)
+ 
+ #  The Contents of this file are made available subject to the terms of
+diff -rN -u old-sge-release/source/dist/util/resources/monitoring/check_sge.py new-sge-release/source/dist/util/resources/monitoring/check_sge.py
+--- old-sge-release/source/dist/util/resources/monitoring/check_sge.py	2019-07-29 15:34:01.000000000 +0100
++++ new-sge-release/source/dist/util/resources/monitoring/check_sge.py	2019-07-29 15:34:01.000000000 +0100
+@@ -1,4 +1,4 @@
+-#!/usr/bin/python
++#!/usr/bin/python2
+ 
+ # check_sge - plugin for nagios to check the status of a host and its queues wtih SGE
+ #

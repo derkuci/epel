@@ -1,0 +1,85 @@
+--- old-sge-release/source/build.properties	2019-07-29 11:50:11.000000000 +0100
++++ new-sge-release/source/build.properties	2019-07-29 11:50:11.000000000 +0100
+@@ -37,12 +37,12 @@
+ #
+ javac.debug=true
+ javac.deprecated=true
+-default.sge.javac.source=1.5
+-default.sge.javac.target=1.5
+-jgdi.javac.source=1.5
+-jgdi.javac.target=1.5
+-jjsv.javac.source=1.5
+-jjsv.javac.target=1.5
++default.sge.javac.source=1.6
++default.sge.javac.target=1.6
++jgdi.javac.source=1.6
++jgdi.javac.target=1.6
++jjsv.javac.source=1.6
++jjsv.javac.target=1.6
+ hadoop.javac.source=1.6
+ hadoop.javac.target=1.6
+ 
+diff -rN -u old-sge-release/source/clients/gui-installer/nbproject/project.properties new-sge-release/source/clients/gui-installer/nbproject/project.properties
+--- old-sge-release/source/clients/gui-installer/nbproject/project.properties	2019-07-29 11:50:11.000000000 +0100
++++ new-sge-release/source/clients/gui-installer/nbproject/project.properties	2019-07-29 11:50:11.000000000 +0100
+@@ -46,8 +46,8 @@
+ # Space-separated list of extra javac options
+ javac.compilerargs=
+ javac.deprecation=false
+-javac.source=1.5
+-javac.target=1.5
++javac.source=1.6
++javac.target=1.6
+ javac.test.classpath=\
+     ${build.classes.dir}:\
+     ${javac.classpath}:\
+diff -rN -u old-sge-release/source/libs/herd/nbproject/project.properties new-sge-release/source/libs/herd/nbproject/project.properties
+--- old-sge-release/source/libs/herd/nbproject/project.properties	2019-07-29 11:50:11.000000000 +0100
++++ new-sge-release/source/libs/herd/nbproject/project.properties	2019-07-29 11:50:11.000000000 +0100
+@@ -87,10 +87,10 @@
+ # Space-separated list of extra javac options
+ javac.compilerargs=
+ javac.deprecation=false
+-javac.source=1.5
+-javac.target=1.5
+-hadoop.javac.source=1.5
+-hadoop.javac.target=1.5
++javac.source=1.6
++javac.target=1.6
++hadoop.javac.source=1.6
++hadoop.javac.target=1.6
+ javac.test.classpath=\
+     ${javac.classpath}:\
+     ${build.classes.dir}:\
+diff -rN -u old-sge-release/source/libs/jjsv/nbproject/project.properties new-sge-release/source/libs/jjsv/nbproject/project.properties
+--- old-sge-release/source/libs/jjsv/nbproject/project.properties	2019-07-29 11:50:11.000000000 +0100
++++ new-sge-release/source/libs/jjsv/nbproject/project.properties	2019-07-29 11:50:11.000000000 +0100
+@@ -27,10 +27,10 @@
+ # Space-separated list of extra javac options
+ javac.compilerargs=
+ javac.deprecation=false
+-javac.source=1.5
+-javac.target=1.5
+-jjsv.javac.source=1.5
+-jjsv.javac.target=1.5
++javac.source=1.6
++javac.target=1.6
++jjsv.javac.source=1.6
++jjsv.javac.target=1.6
+ javac.test.classpath=\
+     ${javac.classpath}:\
+     ${build.classes.dir}:\
+diff -rN -u old-sge-release/source/libs/juti/nbproject/project.properties new-sge-release/source/libs/juti/nbproject/project.properties
+--- old-sge-release/source/libs/juti/nbproject/project.properties	2019-07-29 11:50:11.000000000 +0100
++++ new-sge-release/source/libs/juti/nbproject/project.properties	2019-07-29 11:50:11.000000000 +0100
+@@ -26,8 +26,8 @@
+ # Space-separated list of extra javac options
+ javac.compilerargs=
+ javac.deprecation=false
+-javac.source=1.5
+-javac.target=1.5
++javac.source=1.6
++javac.target=1.6
+ javac.test.classpath=\
+     ${javac.classpath}:\
+     ${build.classes.dir}:\
