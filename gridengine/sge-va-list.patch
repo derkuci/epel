@@ -1,0 +1,28 @@
+--- a/source/3rdparty/qmon/Xmt310/Xmt/MsgDialogs.c
++++ b/source/3rdparty/qmon/Xmt310/Xmt/MsgDialogs.c
+@@ -539,8 +539,11 @@
+ va_list args;
+ #endif
+ {
+-    _XmtDisplayMessage(w, name, class, message, &args, title, help, icon,
++    va_list copy;
++    va_copy(copy, args);
++    _XmtDisplayMessage(w, name, class, message, &copy, title, help, icon,
+ 		       type, modality);
++    va_end(copy);
+ }
+ 
+ 
+@@ -600,8 +603,11 @@
+ 	modality = XmDIALOG_PRIMARY_APPLICATION_MODAL;
+     }
+     
+-    block = _XmtDisplayMessage(w, name, class, message, &args,
++    va_list copy;
++    va_copy(copy, args);
++    block = _XmtDisplayMessage(w, name, class, message, &copy,
+ 			       title, help, icon, type, modality);
++    va_end(copy);
+     XmtBlock(w, block);
+ }
+ 

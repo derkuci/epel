@@ -6,18 +6,6 @@
 # instructions) or with init scripts, because it's difficult with
 # anything other than a default cell.
 
-# This was originally derived from the Fedora version, but
-# doesn't bear much resemblance to it now.
-
-# Fixmes:
-# * Check on/port to other relevant distributions.
-# * Support shared installs "--with sharedinstall"
-# * Clarify the licence on this file to the extent it's derived from the
-#   Fedora one.
-# * Patch or hook for installation scripts to default appropriately for
-#   packaged installation.
-# * Build GSS modules?
-
 # Use "rpmbuild --without java" to omit all Java bits
 %ifarch ppc64
 %bcond_with java
@@ -52,6 +40,10 @@
 %define username sgeadmin
 
 %global _hardened_build 1
+%if 0%{?rhel} >= 10
+# With GCC 14 LTO, test_sge_tq fails to resolve sge_sl_* from libuti.a.
+%global _lto_cflags %{nil}
+%endif
 
 # swing-layout is now in supported Fedora and EPEL6 (but not EPEL7, 8)
 %if 0%{?fedora}%{?el6}%{?suse_version}
@@ -74,7 +66,7 @@ Version: 8.1.9
 %if 0%{?fedora}
 Epoch:   1
 %endif
-Release: 6%{?dist}
+Release: 7%{?dist}
 Summary: Grid Engine - Distributed Resource Manager
 
 Group:   Applications/System
@@ -93,6 +85,7 @@ Patch5:	 sge-javac.patch
 # Avoid Fedora rpm errors from unversioned python (sigh).  Python2 is
 # known to work, 3 isn't.
 Patch6:	 sge-python.patch
+Patch7:  sge-va-list.patch
 
 Prefix: %{sge_home}
 
@@ -310,7 +303,8 @@ export SGE_INPUT_CFLAGS="$RPM_OPT_FLAGS -fno-strict-aliasing -fcommon"
 export SGE_INPUT_LDFLAGS="$LDFLAGS"
 %if 0%{?fedora} >= 28 || 0%{?rhel} >= 8
 SGE_INPUT_CFLAGS="$SGE_INPUT_CFLAGS -I/usr/include/tirpc"
-SGE_INPUT_LDFLAGS="$LDFLAGS -ltirpc"
+# With --as-needed, link libtirpc after libcull.a (LIBS) or libsge.a (qtcsh SGE_LIBS).
+sed -i 's/-lpthread"$/-lpthread -ltirpc"/' aimk
 %endif
 [ -n "$RPM_BUILD_NCPUS" ] && parallel_flags="-parallel $RPM_BUILD_NCPUS"
 %if %{without java}
