@@ -60,25 +60,26 @@
 %filter_setup
 }
 
+%global commit 78f1b247f5aae3cbcfd0a263694949fd2370d5c5
+%global shortcommit %(echo %{commit} | cut -c1-7)
+
 Name:    gridengine
-Version: 8.1.9
+Version: 8.1.10
 
 %if 0%{?fedora}
 Epoch:   1
 %endif
-Release: 7%{?dist}
-Summary: Grid Engine - Distributed Resource Manager
+Release: 2612.1%{?dist}
+Summary: Some Grid Engine - Distributed Resource Manager
 
 Group:   Applications/System
 # per 3rd_party_licscopyrights
 License: (SISSL and BSD and LGPLv3+ and MIT) and GPLv3+ and GFDL and others
-URL:     https://gridengine.sourceforge.io/SGE/
-Source:  https://sourceforge.net/projects/gridengine/files/SGE/releases/%{version}/sge-%{version}.tar.gz
+URL:     https://github.com/daimh/sge
+Source:  %{url}/archive/%{commit}/sge-%{commit}.tar.gz
 Source1: IzPack-4.1.1-mod.tar.gz
 Source2: swing-layout-1.0.3.tar.gz
-Patch1:	 sge-openssl1.1.patch
 Patch2:	 sge-tcsh.patch
-Patch3:	 sge-qmake.patch
 Patch4:	 sge-1547.patch
 # Increase compilation version for recent JDK
 Patch5:	 sge-javac.patch
@@ -86,6 +87,7 @@ Patch5:	 sge-javac.patch
 # known to work, 3 isn't.
 Patch6:	 sge-python.patch
 Patch7:  sge-va-list.patch
+Patch8:  sge-event-client.patch
 
 Prefix: %{sge_home}
 
@@ -163,7 +165,7 @@ Requires: man
 %endif
 
 %description
-Grid Engine (often known as SGE) is a distributed resource manager,
+Some Grid Engine (SGE) is a distributed resource manager,
 typically deployed to manage batch jobs on computational clusters (like
 Torque/Maui), but also capable of managing interactive jobs and looser
 collections of resources, such as desktop PCs (like Condor).
@@ -174,8 +176,6 @@ available resources according to the properties they request.
 
 These are the files shared by both the qmaster and execd daemons,
 required to run either the server or clients.
-
-https://arc.liv.ac.uk/trac/SGE
 
 %package devel
 Summary: Gridengine development files
@@ -264,7 +264,11 @@ Optional Java-based GUI installer for Grid Engine.
 
 %prep
 
-%autosetup -p1 -n sge-%{version}
+%autosetup -p1 -n sge-%{commit}
+mv README.md README
+sed -i -e 's/Son of Grid Engine/Some Grid Engine/' \
+       -e 's|http://arc.liv.ac.uk/trac/SGE|%{url}|' source/libs/gdi/version.c
+sed -i 's/SGE 8\.1\.3pre/SGE %{version}.git%{shortcommit}/' source/scripts/mk_ascman
 %if %{with java}
 tar zfx %SOURCE1
 %if ! %have_layout
@@ -316,7 +320,8 @@ JAVA_BUILD_OPTIONS="-no-herd"
 %endif
 sh scripts/bootstrap.sh $JAVA_BUILD_OPTIONS
 # -no-remote because we have ssh and PAM instead
-./aimk -pam %with_jemalloc -no-remote %with_munge $parallel_flags $JAVA_BUILD_OPTIONS
+./aimk '-DGIT_REPO_VERSION=\"%{version}.git%{shortcommit}\"' \
+    -pam %with_jemalloc -no-remote %with_munge $parallel_flags $JAVA_BUILD_OPTIONS
 ./aimk -man $JAVA_BUILD_OPTIONS
 %if %{with java}
 # "-no-gui-inst -no-herd -javadoc" still produces all the javadocs
