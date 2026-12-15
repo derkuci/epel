@@ -124,9 +124,9 @@ BuildRequires: net-tools, %xmupkg-devel, %hwlocpkg-devel >= 1.1
 # libdb-4_8-devel etc., so simplify by requiring the header.  "zypper
 # install /usr/include/db.h" doesn't work on SuSE, so you have to
 # install the packages explicitly.
-BuildRequires: /usr/include/db.h
+BuildRequires: libdb-devel
 # This could be in lesstif-devel, motif-devel, or openmotif-devel
-BuildRequires: /usr/include/Xm/Xm.h
+BuildRequires: motif-devel
 %if 0%{?fedora} >= 28 || 0%{?rhel} >= 8
 # No longer in glibc
 BuildRequires: libtirpc-devel
@@ -223,7 +223,6 @@ Summary: Gridengine qmaster programs
 Group: Applications/System
 License: BSD and LGPLv3+ and MIT and SISSL and others
 Requires: %{name} = %{epch}%{version}-%{release}
-Requires: db4-utils
 Requires(postun): %{name} = %{epch}%{version}-%{release}
 Requires(preun): %{name} = %{epch}%{version}-%{release}
 Requires: /bin/ps
@@ -272,20 +271,13 @@ Optional Java-based GUI installer for Grid Engine.
 
 %prep
 
-%setup -q -n sge-%{version}
+%autosetup -p1 -n sge-%{version}
 %if %{with java}
 tar zfx %SOURCE1
 %if ! %have_layout
 tar zfx %SOURCE2
 %endif
 %endif
-%patch1 -p1 -b .ossl
-%patch2 -p1 -b .tcsh
-%patch3 -p1 -b .glob
-%patch4 -p1 -b .1547
-%patch5 -p1 -b .javac
-# Any backup will be copied!
-%patch6 -p1
 
 %build
 %if %{with java}
@@ -489,126 +481,3 @@ fi
 %{sge_home}/util/gui-installer
 %{sge_home}/start_gui_installer
 %endif
-
-
-%changelog
-* Fri Mar 10 2023  <vagrant@rhel8.localdomain> - 1:8.1.9-5
-- Update URLs
-
-* Wed Jul 29 2020 Dave Love <loveshack@fedoraproject.org> - 1:8.1.9-5
-- Fix typo in spec conditional
-- Work around fedora jemalloc failure with TLS
-- Compile with -fcommon for f32
-
-* Tue Oct  1 2019 Dave love <loveshack@fedoraproject.org> - 1:8.1.9-4
-- Fix for el8
-
-* Mon Jul 29 2019 Dave love <loveshack@fedoraproject.org> - 1:8.1.9-3
-- BR gcc (for recent Fedora)
-- Patch to update javac level
-- Patch out unversioned python
-
-* Sat May 19 2018 Dave Love <loveshack@fedoraproject.org> - 8.1.9-2
-- Add patches for openssl 1.1, recent glibc, and Trac bug #1576
-
-* Sun Feb 28 2016 Dave Love <d.love@liverpool.ac.uk> 8.1.9
-- Fix OpenSuSE build
-- Don't install testsuidroot suid
-
-* Tue Nov 24 2015 Dave Love <d.love@liverpool.ac.uk> 8.1.9
-- Bump java version required on el6
-- MUNGE support
-- Fixes to build on Fedora 23
-
-* Thu Feb  5 2015 Dave Love <d.love@liverpool.ac.uk> 8.1.9pre
-- Move spool objects back to main package
-
-* Thu Aug 14 2014 Dave Love <d.love@liverpool.ac.uk> 8.1.8
-- Add rpm Epoch on Fedora
-- Mark sgeCA/*cnf files as config
-- Sanitize requires/provides somewhat
-- Require db.h and Xm.h, not packages
-- Conditions on ant-nodeps and db devel BRs
-- Move spool objects to qmaster package
-- Maybe use packaged swing-layout
-- Require xterm for execd package (for qsh)
-
-* Wed Jan 22 2014 Dave Love <d.love@liverpool.ac.uk> 8.1.7-1
-- Support RHEL7 beta
-- Remove -system-libs
-- Port to SuSE
-- Require xterm for execd (for qsh)
-
-* Fri Aug 16 2013 Dave Love <d.love@liverpool.ac.uk> 8.1.4
-- Require /bin/ps for execd, qmaster
-
-* Thu Jul 11 2013 Dave Love <d.love@liverpool.ac.uk> 8.1.4
-- Don't use "BuildArch: noarch" on RHEL5 -- fails with un-packaged files errors
-
-* Thu May 30 2013 Dave Love <d.love@liverpool.ac.uk> 8.1.4
-- Pass $LDFLAGS to aimk (e.g. hardened build)
-- Remove fedora-usermgmt-devel BuildRequires
-
-* Fri May 17 2013 Dave Love <d.love@liverpool.ac.uk> 8.1.4pre-1
-- Drop libXpm-devel dependency
-- Use bootstrap.sh
-- Don't build-require elfutils-libelf-devel
-- Fix License and Group headers
-- Mark inst_template.conf as %%conf(noreplace)
-- Use noarch appropriately
-- Don't require java for qmaster.  (Should fail obviously if jvm thread
-  configured.)
-- Make separate guiinst package.
-
-* Mon Dec 10 2012 Dave Love <d.love@liverpool.ac.uk> - 8.1.3pre-1
-- Depend on net-tools (for hostname, at least)
-- Define _hardened_build
-
-* Wed Jul 25 2012 Dave Love <d.love@liverpool.ac.uk> - 8.1.2-1
-- Make inst_template.conf a config file (from Florian La Roche)
-- Don't exclude sge_share_mon
-
-* Mon Jul  2 2012 Dave Love <d.love@liverpool.ac.uk> - 8.1.1-1
-- Build-require gcc etc. and not ant-nodeps.
-- Move qacct, jobstats.
-- Revert last (temporary) change and update version
-- Don't compress man pages
-
-* Thu Jun 14 2012 Dave Love <d.love@liverpool.ac.uk> - 8.1.0-2
-- Don't require rshd etc. in install script.
-
-* Mon May 14 2012 Dave Love <d.love@liverpool.ac.uk> - 8.1.0
-- Add IzPack, swing-layout and build GUI installer.
-- Support optional Hadoop build.
-- Update License tags.
-- Use -no-remote, assuming ssh.
-
-* Thu Apr 12 2012 Dave Love <d.love@liverpool.ac.uk> - 8.0.0e
-- Modify for changes in licence info and distinst.
-- Consider setuid binaries.
-
-* Wed Feb  1 2012 Dave Love <d.love@liverpool.ac.uk> - 8.0.0e
-- Fix --without java
-
-* Sat Oct  8 2011 Dave Love <d.love@liverpool.ac.uk> - 8.0.0pre_c-1
-- Depend on hwloc.
-
-* Mon Oct  3 2011 Dave Love <d.love@liverpool.ac.uk> - 8.0.0pre_c-1
-- Update version; don't use Packager; fix Source.
-- Require man.
-- New package drmaa4ruby.
-- Move qsched to qmaster package.
-
-* Thu Aug 18 2011 Dave Love <d.love@liverpool.ac.uk> 8.0.0pre_b
-- Add Requires: xorg-x11-fonts-ISO8859-1-100dpi xorg-x11-fonts-ISO8859-1-75dpi
-  to qmon package [from the EPEL 6 package (Orion Poplawski)].
-- Fix libdrmaa symlink [from Florian La Roche].
-
-* Sat Jun 18 2011 Dave Love <d.love@liverpool.ac.uk> 8.0.0a
-- Add --without java (adapted from Jesse Becker <hawson@gmail.com>).
-- Use csh -f.  Add Prefix.  Use -fno-strict-aliasing.
-
-* Wed May 25 2011 Dave Love <d.love@liverpool.ac.uk> - 8.0.0a-1
-- Heavily re-written from Orion Poplawski's Fedora original for shared
-  installation under /opt and not doing any configuration.  Different
-  enough that it's probably not worh presevring the changelog.
