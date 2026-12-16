@@ -1,0 +1,39 @@
+Grid Engine 8.1.9 already uses poll() for both TCP and SSL. Use the
+open file limit and the same MAX_DYN_EC default as 8.1.10.
+
+--- a/source/libs/comm/cl_commlib.c
++++ b/source/libs/comm/cl_commlib.c
+@@ -33,3 +33,4 @@
++#include <limits.h>
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
+@@ -670,8 +671,3 @@
+-   if (fd >= 0){
+-      if(fd >= FD_SETSIZE){
+-         CL_LOG_INT(CL_LOG_WARNING, "filedescriptor is >= FD_SETSIZE: ", fd);
+-         return false;
+-      }
+-   } else {
++   if (fd < 0) {
+       CL_LOG_INT(CL_LOG_WARNING, "filedescriptor is < 0: ", fd);
+       return false;
+@@ -1282,4 +1278,3 @@
+-   if (FD_SETSIZE < new_handle->max_open_connections) {
+-      CL_LOG(CL_LOG_ERROR,"FD_SETSIZE < file descriptor limit");
+-      new_handle->max_open_connections = FD_SETSIZE - 1;
++   if (new_handle->max_open_connections > INT_MAX - 3) {
++      new_handle->max_open_connections = INT_MAX - 3;
+    }
+--- a/source/libs/sgeobj/sge_conf.c
++++ b/source/libs/sgeobj/sge_conf.c
+@@ -188,3 +188,3 @@
+ static long ptf_min_priority = -999;
+-static int max_dynamic_event_clients = 1000;
++static int max_dynamic_event_clients = 100000;
+ static bool keep_active = false;
+@@ -695,3 +695,3 @@
+       scheduler_timeout = 0;
+-      max_dynamic_event_clients = 950;
++      max_dynamic_event_clients = 95000;
+       max_job_deletion_time = 3;

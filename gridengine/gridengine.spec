@@ -6,6 +6,8 @@
 # instructions) or with init scripts, because it's difficult with
 # anything other than a default cell.
 
+%global commit 78f1b247f5aae3cbcfd0a263694949fd2370d5c5
+
 # Use "rpmbuild --without java" to omit all Java bits
 %ifarch ppc64
 %bcond_with java
@@ -40,6 +42,7 @@
 %define username sgeadmin
 
 %global _hardened_build 1
+%global _lto_cflags %{nil}
 
 # swing-layout is now in supported Fedora and EPEL6 (but not EPEL7, 8)
 %if 0%{?fedora}%{?el6}%{?suse_version}
@@ -56,23 +59,34 @@
 %filter_setup
 }
 
-%global commit 78f1b247f5aae3cbcfd0a263694949fd2370d5c5
-%global shortcommit %(echo %{commit} | cut -c1-7)
-
 Name:    gridengine
-Version: 8.1.10
-
 %if 0%{?fedora}
 Epoch:   1
 %endif
+%if %{defined commit}
+Version: 8.1.10
 Release: 2612.1%{?dist}
-Summary: Some Grid Engine - Distributed Resource Manager
+%else
+Version: 8.1.9
+Release: 7%{?dist}
+%endif
+Summary: Grid Engine - Distributed Resource Manager
 
 Group:   Applications/System
 # per 3rd_party_licscopyrights
 License: (SISSL and BSD and LGPLv3+ and MIT) and GPLv3+ and GFDL and others
+%if %{defined commit}
+%global sge_version %{version}.git%(echo %{commit} | cut -c1-7)
 URL:     https://github.com/daimh/sge
 Source:  %{url}/archive/%{commit}/sge-%{commit}.tar.gz
+%else
+%global sge_version %{version}
+URL:     https://gridengine.sourceforge.io/SGE/
+Source:  https://sourceforge.net/projects/gridengine/files/SGE/releases/%{version}/sge-%{version}.tar.gz
+Patch1:  sge-openssl1.1.patch
+Patch3:  sge-qmake.patch
+Patch10: sge-event-client-limit.patch
+%endif
 %if %{with java}
 Source1: IzPack-4.1.1-mod.tar.gz
 %if ! %have_layout
@@ -88,9 +102,8 @@ Patch5:	 sge-javac.patch
 Patch6:	 sge-python.patch
 Patch7:  sge-va-list.patch
 Patch8:  sge-event-client.patch
-# With LTO and --as-needed on EL10, spoolinit can lose its jemalloc
-# dependency while libspoolc keeps it. Loading jemalloc via dlopen can
-# exhaust static TLS in both spoolinit and DRMAA clients.
+# Loading jemalloc via dlopen can exhaust static TLS in DRMAA clients
+# and programs that load the spooling plugins.
 Patch9:  sge-jemalloc.patch
 
 Prefix: %{sge_home}
@@ -169,7 +182,7 @@ Requires: man
 %endif
 
 %description
-Some Grid Engine (SGE) is a distributed resource manager,
+Grid Engine (often known as SGE) is a distributed resource manager,
 typically deployed to manage batch jobs on computational clusters (like
 Torque/Maui), but also capable of managing interactive jobs and looser
 collections of resources, such as desktop PCs (like Condor).
@@ -180,6 +193,8 @@ available resources according to the properties they request.
 
 These are the files shared by both the qmaster and execd daemons,
 required to run either the server or clients.
+
+https://arc.liv.ac.uk/trac/SGE
 
 %package devel
 Summary: Gridengine development files
@@ -268,11 +283,8 @@ Optional Java-based GUI installer for Grid Engine.
 
 %prep
 
-%autosetup -p1 -n sge-%{commit}
-mv README.md README
-sed -i -e 's/Son of Grid Engine/Some Grid Engine/' \
-       -e 's|http://arc.liv.ac.uk/trac/SGE|%{url}|' source/libs/gdi/version.c
-sed -i 's/SGE 8\.1\.3pre/SGE %{version}.git%{shortcommit}/' source/scripts/mk_ascman
+%autosetup -p1 -n sge-%{?commit}%{!?commit:%{version}}
+sed -i 's/SGE 8\.1\.3pre/SGE %{sge_version}/' source/scripts/mk_ascman
 %if %{with java}
 tar zfx %SOURCE1
 %if ! %have_layout
@@ -324,7 +336,7 @@ JAVA_BUILD_OPTIONS="-no-herd"
 %endif
 sh scripts/bootstrap.sh $JAVA_BUILD_OPTIONS
 # -no-remote because we have ssh and PAM instead
-./aimk '-DGIT_REPO_VERSION=\"%{version}.git%{shortcommit}\"' \
+./aimk %{?commit:'-DGIT_REPO_VERSION=\"%{sge_version}\"'} \
     -pam %with_jemalloc -no-remote %with_munge $parallel_flags $JAVA_BUILD_OPTIONS
 ./aimk -man $JAVA_BUILD_OPTIONS
 %if %{with java}
@@ -364,7 +376,7 @@ echo 'y'| scripts/distinst -local -allall ${gearch}
 #   find man -type l | xargs rm -f
 #   gzip man/man*/*
 )
-cat ../README - > $RPM_BUILD_ROOT/%{sge_home}/doc/README <<+
+cat ../README%{?commit:.md} - > $RPM_BUILD_ROOT/%{sge_home}/doc/README <<+
 
 Note that, unlike the Fedora rpm, this version doesn't try to configure
 the system, or provide its own init scripts, and installs into /opt/sge,
