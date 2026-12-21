@@ -1,0 +1,13 @@
+diff -ruN yapf-0.43.0/tox.ini yapf-0.43.0-mod/tox.ini
+--- yapf-0.43.0/tox.ini	2024-11-14 02:55:03.000000000 +0300
++++ yapf-0.43.0-mod/tox.ini	2026-05-10 08:49:47.490225274 +0300
+@@ -1,8 +1,6 @@
+ [tox]
+ requires =
+-    tox<4
+-    tox-pyenv
+-    tox-wheel
++    tox
+ envlist = py37,py38,py39,py310,py311,py312
+ # tox-wheel alias for `wheel_pep517 = true`
+ isolated_build = True
