@@ -1,4 +1,5 @@
 %global pypi_name yapf
+%global commit 3e2f83ba8ea974a58872b684ee45715e431101cb
 
 %global desc %{expand: \
 YAPF Introduction Most of the current formatters for Python e.g., autopep8, and
@@ -6,28 +7,25 @@ pep8ify are made to remove lint errors from code. This has some obvious
 limitations. For instance, code that conforms to the PEP 8 guidelines may not
 be}
 
-%global forgeurl https://github.com/google/yapf
+%global forgeurl https://github.com/derkuci/yapf
 
 %global vimfiles_root %{_datadir}/vim/vimfiles
 
 Name:           python-%{pypi_name}
 Version:        0.43.0
-Release:        %autorelease
+Release:        2612.1%{?dist}
 Summary:        A formatter for Python code
 # All code is under Apache-2.0 except bundled lib2to3  which is under PSF-2.0
 License:        Apache-2.0 AND PSF-2.0
 
-%global tag v%{version}
-%forgemeta
-
 URL:            %{forgeurl}
-Source0:        %{forgesource}
+Source0:        %{forgeurl}/archive/%{commit}/yapf-%{commit}.tar.gz
 Patch:          fix_installed_modules.patch
 Patch:          fix_tox_requirements.patch
 
 BuildArch:      noarch
  
-BuildRequires:  python3-devel, git-core
+BuildRequires:  python3-devel
 BuildRequires:  python3dist(setuptools)
 # Required for running tests
 BuildRequires:  python3-importlib-metadata
@@ -60,7 +58,7 @@ Requires:      vim-common
 Enable formatting when using Vim.
 
 %prep
-%forgeautosetup -S git
+%autosetup -p1 -n yapf-%{commit}
 
 # Remove shebang
 sed -i '/^#!/d' third_party/yapf_third_party/_ylib2to3/pgen2/token.py
@@ -99,6 +97,3 @@ install -Dm 0644 plugins/vim/plugin/yapf.vim \
 %doc plugins/README.md
 %{vimfiles_root}/autoload/yapf.vim
 %{vimfiles_root}/plugin/yapf.vim
-
-%changelog
-%autochangelog
