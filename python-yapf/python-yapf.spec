@@ -1,5 +1,5 @@
 %global pypi_name yapf
-%global commit 3e2f83ba8ea974a58872b684ee45715e431101cb
+%global commit ac3cbba7ad030b76e51894a18c69f4ea8532e4e5
 
 %global desc %{expand: \
 YAPF Introduction Most of the current formatters for Python e.g., autopep8, and
@@ -13,7 +13,7 @@ be}
 
 Name:           python-%{pypi_name}
 Version:        0.43.0
-Release:        2612.1%{?dist}
+Release:        2612.2%{?dist}
 Summary:        A formatter for Python code
 # All code is under Apache-2.0 except bundled lib2to3  which is under PSF-2.0
 License:        Apache-2.0 AND PSF-2.0
