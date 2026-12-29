@@ -44,6 +44,12 @@ BuildRequires:  python3-setuptools
 BuildRequires:  python3-setuptools_scm
 BuildRequires:  python3-wheel
 BuildRequires:  pyproject-rpm-macros
+# PyArrow tests. On EL9 python3-pandas is available from derkuci/Fedora-CentOS.
+BuildRequires:  python3-cffi
+BuildRequires:  python3-hypothesis
+BuildRequires:  python3-pandas
+BuildRequires:  python3-pytest
+BuildRequires:  python3-pytz
 
 # Private libraries in site-packages are not system SONAME providers.
 %global __provides_exclude (^libarrow_python(_[^.]+)?|.cpython-.*)\\.so.*$
@@ -214,6 +220,19 @@ sed -i -e 's/^version_file = /write_to = /' \
        -e "s|'pyarrow/_generated_version.py'|'python/pyarrow/_generated_version.py'|" \
        -e '/^where = /a include = ["pyarrow*"]' python/pyproject.toml
 
+# Arrow 17 misses the Parquet marker on these Acero and Dataset tests.
+pushd python/pyarrow/tests
+sed -i '/^def test_scan(/i @pytest.mark.parquet' test_acero.py
+sed -i '/^def test_write_dataset_parquet_without_encryption(/i @pytest.mark.parquet' test_dataset_encryption.py
+sed -i -e '/^def test_parquet_dataset_filter(/i @pytest.mark.parquet' \
+       -e '/^def test_write_dataset_preserve_field_metadata(/i @pytest.mark.parquet' \
+       -e '/^def test_write_dataset_write_page_index(/i @pytest.mark.parquet' \
+       -e '/^def test_checksum_write_dataset_read_dataset_to_table(/i @pytest.mark.parquet' \
+       -e '/^def test_make_write_options_error(/i @pytest.mark.parquet' test_dataset.py
+# Linux does not imply jemalloc here: the C++ build uses the system allocator.
+sed -i 's/^should_have_jemalloc = .*/should_have_jemalloc = False/' test_memory.py
+popd
+
 %build
 pushd cpp
 # Arrow 17 exports an unconditional Parquet dependency from both CMake
@@ -252,7 +271,6 @@ export CMAKE_PREFIX_PATH="$PWD/../cpp/stage%{_prefix}"
 export PYARROW_WITH_PARQUET=0
 export PYARROW_WITH_PARQUET_ENCRYPTION=0
 export PYARROW_PARALLEL=%{_smp_build_ncpus}
-export PYARROW_INSTALL_TESTS=0
 %pyproject_wheel
 popd
 
@@ -267,9 +285,17 @@ popd
 pushd python
 %pyproject_install
 %pyproject_save_files pyarrow
+# Keep the suite in the wheel build tree for %%check. Arrow 17's
+# PYARROW_INSTALL_TESTS=0 still installs tests with setuptools discovery.
+# Remove the test extension before RPM collects debug information.
+pushd %{buildroot}%{python3_sitearch}/pyarrow
+rm -rf tests conftest.py __pycache__/conftest.* _pyarrow_cpp_tests.* src/arrow/python/python_test.*
+popd
 # libarrow-python-libs owns this library. RPM 4.16 still adds its build-id
 # link to the core package with %%exclude, so remove it from the input list.
-sed -i '\|/pyarrow/libarrow_python\.so$|d' %{pyproject_files}
+sed -i -E -e '\@/pyarrow/(tests(/|$)|(__pycache__/)?conftest\.)@d' \
+          -e '\@/pyarrow/(_pyarrow_cpp_tests\.|src/arrow/python/python_test\.)@d' \
+          -e '\@/pyarrow/libarrow_python\.so$@d' %{pyproject_files}
 popd
 
 %check
@@ -280,22 +306,12 @@ pushd cpp
 %ctest
 popd
 
-# Exercise the installed Python bindings against the libraries in the buildroot.
+# PyArrow tests import pyarrow.tests and its compiled test extension.
+pushd python/build/lib.*
+# Threaded CSV and group-by tests need more than one worker.
+export OMP_NUM_THREADS=2
 export LD_LIBRARY_PATH="%{buildroot}%{_libdir}"
-PYTHONPATH="%{buildroot}%{python3_sitearch}" %{python3} -s - <<'PY'
-import numpy as np
-import pyarrow as pa
-import pyarrow.compute as pc
-import pyarrow.csv as csv
-import pyarrow.dataset
-import pyarrow.ipc as ipc
-
-assert pa.__version__ == "%{version}"
-table = csv.read_csv(pa.BufferReader(b"value\n1\n2\n"))
-assert pc.sum(table["value"]).as_py() == 3
-np.testing.assert_array_equal(table["value"].to_numpy(), [1, 2])
-output = pa.BufferOutputStream()
-with ipc.new_stream(output, table.schema) as writer:
-    writer.write_table(table)
-assert ipc.open_stream(output.getvalue()).read_all().equals(table)
-PY
+# Cython examples link against the freshly built libarrow.
+export PYARROW_TEST_LD_PATH="$LD_LIBRARY_PATH"
+PYTHONPATH="$PWD" %{python3} -s -m pytest -q pyarrow/tests
+popd
