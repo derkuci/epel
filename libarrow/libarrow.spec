@@ -9,6 +9,10 @@ Source0:        https://archive.apache.org/dist/arrow/arrow-%{version}/apache-ar
 # The release tarball omits the arrow-testing submodule. Use its Arrow 17
 # revision for the IPC metadata forward-compatibility test.
 Source1:        https://raw.githubusercontent.com/apache/arrow-testing/735ae7128d571398dd798d7ff004adebeb342883/data/forward-compatibility/schema_v6.arrow
+# FMA can round interpolated quantiles 1 ULP differently from the reference
+# on EL10 (apache/arrow#12681). Adapt apache/arrow#55744 with std::nextafter
+# because Arrow 17 lacks AssertWithinUlp. Keep the default compiler flags.
+Patch0:         arrow-17-quantile-ulp.patch
 ExcludeArch:    %{ix86} %{arm}
 Requires:       %{name}-doc = %{version}-%{release}
 
@@ -202,7 +206,7 @@ Development files for Python extensions using PyArrow.
 %exclude %{python3_sitearch}/pyarrow/include/arrow/python
 
 %prep
-%autosetup -n apache-arrow-%{version}
+%autosetup -p0 -n apache-arrow-%{version}
 # EL9's setuptools_scm 7 uses write_to relative to the project root (..),
 # not version_file relative to python/. Limit discovery to the Python package
 # so benchmarks, examples and build scripts do not end up in site-packages.
