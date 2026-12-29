@@ -179,7 +179,6 @@ Python bindings for Apache Arrow with CSV, IPC, Compute and Dataset support,
 built without Parquet or Thrift.
 
 %files -n python3-pyarrow-core -f %{pyproject_files}
-%exclude %{python3_sitearch}/pyarrow/libarrow_python.so
 %exclude %{python3_sitearch}/pyarrow/lib_api.h
 %exclude %{python3_sitearch}/pyarrow/include
 
@@ -254,6 +253,9 @@ popd
 pushd python
 %pyproject_install
 %pyproject_save_files pyarrow
+# libarrow-python-libs owns this library. RPM 4.16 still adds its build-id
+# link to the core package with %%exclude, so remove it from the input list.
+sed -i '\|/pyarrow/libarrow_python\.so$|d' %{pyproject_files}
 popd
 
 %check
