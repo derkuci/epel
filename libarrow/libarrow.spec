@@ -1,18 +1,25 @@
 # Based on EPEL 10 libarrow-17.0.0-10 (Fedora dist-git f0a5edcd3f42).
 Name:           libarrow
 Version:        17.0.0
-Release:        2612.1%{?dist}
+Release:        11%{?dist}
 Summary:        A toolbox for accelerated data interchange and in-memory processing
 License:        Apache-2.0
 URL:            https://arrow.apache.org/
 Source0:        https://archive.apache.org/dist/arrow/arrow-%{version}/apache-arrow-%{version}.tar.gz
+# The release tarball omits the arrow-testing submodule. Use its Arrow 17
+# revision for the IPC metadata forward-compatibility test.
+Source1:        https://raw.githubusercontent.com/apache/arrow-testing/735ae7128d571398dd798d7ff004adebeb342883/data/forward-compatibility/schema_v6.arrow
 ExcludeArch:    %{ix86} %{arm}
 Requires:       %{name}-doc = %{version}-%{release}
 
+BuildRequires:  boost-devel
 BuildRequires:  brotli-devel
 BuildRequires:  bzip2-devel
 BuildRequires:  cmake
 BuildRequires:  gcc-c++
+BuildRequires:  gflags-devel
+BuildRequires:  gmock-devel
+BuildRequires:  gtest-devel
 BuildRequires:  libzstd-devel
 BuildRequires:  lz4-devel
 BuildRequires:  ninja-build
@@ -24,8 +31,7 @@ BuildRequires:  utf8proc-devel
 BuildRequires:  xsimd-devel
 BuildRequires:  zlib-devel
 # Declare the build tools here instead of importing the wheel build minima
-# from pyproject.toml (NumPy 1.25 and setuptools_scm 8). EL9 builds against
-# its own NumPy; leave PyArrow's runtime metadata unchanged.
+# from pyproject.toml (NumPy 1.25 and setuptools_scm 8, unavailable on EL9).
 BuildRequires:  python3-devel
 BuildRequires:  python3-Cython
 BuildRequires:  python3-numpy
@@ -213,6 +219,7 @@ sed -i '/^find_dependency(Parquet)$/d' src/arrow/{acero/ArrowAcero,dataset/Arrow
 %cmake -GNinja \
   -DARROW_DEPENDENCY_SOURCE=SYSTEM \
   -DARROW_BUILD_STATIC=OFF \
+  -DARROW_BUILD_TESTS=ON \
   -DARROW_JEMALLOC=OFF \
   -DARROW_SIMD_LEVEL=NONE \
   -DARROW_CSV=ON \
@@ -248,6 +255,9 @@ popd
 %install
 pushd cpp
 %cmake_install
+# Keep the GoogleTest support library in the build tree, not in the RPMs.
+rm -f %{buildroot}%{_libdir}/libarrow_testing.so* %{buildroot}%{_libdir}/pkgconfig/arrow-testing.pc
+rm -rf %{buildroot}%{_libdir}/cmake/ArrowTesting
 popd
 
 pushd python
@@ -259,6 +269,14 @@ sed -i '\|/pyarrow/libarrow_python\.so$|d' %{pyproject_files}
 popd
 
 %check
+install -Dm 0644 %{SOURCE1} testing/data/forward-compatibility/schema_v6.arrow
+export ARROW_TEST_DATA="$PWD/testing/data"
+export PYTHON=%{python3}
+pushd cpp
+%ctest
+popd
+
+# Exercise the installed Python bindings against the libraries in the buildroot.
 export LD_LIBRARY_PATH="%{buildroot}%{_libdir}"
 PYTHONPATH="%{buildroot}%{python3_sitearch}" %{python3} -s - <<'PY'
 import numpy as np
