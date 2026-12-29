@@ -1,3 +1,4 @@
+# Based on EPEL 10 libarrow-17.0.0-10 (Fedora dist-git f0a5edcd3f42).
 Name:           libarrow
 Version:        17.0.0
 Release:        2612.1%{?dist}
@@ -22,6 +23,9 @@ BuildRequires:  snappy-devel
 BuildRequires:  utf8proc-devel
 BuildRequires:  xsimd-devel
 BuildRequires:  zlib-devel
+# Declare the build tools here instead of importing the wheel build minima
+# from pyproject.toml (NumPy 1.25 and setuptools_scm 8). EL9 builds against
+# its own NumPy; leave PyArrow's runtime metadata unchanged.
 BuildRequires:  python3-devel
 BuildRequires:  python3-Cython
 BuildRequires:  python3-numpy
@@ -31,6 +35,7 @@ BuildRequires:  python3-setuptools_scm
 BuildRequires:  python3-wheel
 BuildRequires:  pyproject-rpm-macros
 
+# Private libraries in site-packages are not system SONAME providers.
 %global __provides_exclude (^libarrow_python(_[^.]+)?|.cpython-.*)\\.so.*$
 %global __requires_exclude ^libarrow_python(_[^.]+)?\\.so.*$
 
@@ -54,6 +59,8 @@ Documentation files for Apache Arrow C++.
 %files doc
 %license LICENSE.txt
 %doc README.md NOTICE.txt
+# CMake installs another copy of the same files under /usr/share/doc/arrow.
+%exclude %{_docdir}/arrow/
 
 %package devel
 Summary:        Libraries and header files for Apache Arrow C++
@@ -191,12 +198,19 @@ Development files for Python extensions using PyArrow.
 
 %prep
 %autosetup -n apache-arrow-%{version}
+# EL9's setuptools_scm 7 uses write_to relative to the project root (..),
+# not version_file relative to python/. Limit discovery to the Python package
+# so benchmarks, examples and build scripts do not end up in site-packages.
 sed -i -e 's/^version_file = /write_to = /' \
        -e "s|'pyarrow/_generated_version.py'|'python/pyarrow/_generated_version.py'|" \
        -e '/^where = /a include = ["pyarrow*"]' python/pyproject.toml
 
 %build
 pushd cpp
+# Arrow 17 exports an unconditional Parquet dependency from both CMake
+# configs even with ARROW_PARQUET=OFF. This breaks PyArrow and downstream
+# find_package(ArrowDataset) before they can link to the Parquet-free libraries.
+sed -i '/^find_dependency(Parquet)$/d' src/arrow/{acero/ArrowAcero,dataset/ArrowDataset}Config.cmake.in
 %cmake -GNinja \
   -DARROW_DEPENDENCY_SOURCE=SYSTEM \
   -DARROW_BUILD_STATIC=OFF \
@@ -219,6 +233,7 @@ pushd cpp
   -DCMAKE_UNITY_BUILD=ON \
   -DCMAKE_BUILD_TYPE=RelWithDebInfo
 %cmake_build
+# Build PyArrow against this build's CMake exports, not a system libarrow.
 DESTDIR="$PWD/stage" %__cmake --install "%{__cmake_builddir}"
 popd
 
