@@ -1,0 +1,262 @@
+Name:           libarrow
+Version:        17.0.0
+Release:        2612.1%{?dist}
+Summary:        A toolbox for accelerated data interchange and in-memory processing
+License:        Apache-2.0
+URL:            https://arrow.apache.org/
+Source0:        https://archive.apache.org/dist/arrow/arrow-%{version}/apache-arrow-%{version}.tar.gz
+ExcludeArch:    %{ix86} %{arm}
+Requires:       %{name}-doc = %{version}-%{release}
+
+BuildRequires:  brotli-devel
+BuildRequires:  bzip2-devel
+BuildRequires:  cmake
+BuildRequires:  gcc-c++
+BuildRequires:  libzstd-devel
+BuildRequires:  lz4-devel
+BuildRequires:  ninja-build
+BuildRequires:  pkgconfig
+BuildRequires:  rapidjson-devel
+BuildRequires:  re2-devel
+BuildRequires:  snappy-devel
+BuildRequires:  utf8proc-devel
+BuildRequires:  xsimd-devel
+BuildRequires:  zlib-devel
+BuildRequires:  python3-devel
+BuildRequires:  python3-Cython
+BuildRequires:  python3-numpy
+BuildRequires:  python3-pip
+BuildRequires:  python3-setuptools
+BuildRequires:  python3-setuptools_scm
+BuildRequires:  python3-wheel
+BuildRequires:  pyproject-rpm-macros
+
+%global __provides_exclude (^libarrow_python(_[^.]+)?|.cpython-.*)\\.so.*$
+%global __requires_exclude ^libarrow_python(_[^.]+)?\\.so.*$
+
+%description
+Apache Arrow defines a language-independent columnar memory
+format for flat and hierarchical data, organized for efficient
+analytic operations on modern hardware like CPUs and GPUs. The
+Arrow memory format also supports zero-copy reads for lightning-
+fast data access without serialization overhead
+
+%files
+%{_libdir}/libarrow.so.*
+
+%package doc
+Summary:        Documentation files for Apache Arrow C++
+BuildArch:      noarch
+
+%description doc
+Documentation files for Apache Arrow C++.
+
+%files doc
+%license LICENSE.txt
+%doc README.md NOTICE.txt
+
+%package devel
+Summary:        Libraries and header files for Apache Arrow C++
+Requires:       %{name}%{?_isa} = %{version}-%{release}
+Requires:       brotli-devel
+Requires:       bzip2-devel
+Requires:       libzstd-devel
+Requires:       lz4-devel
+Requires:       rapidjson-devel
+Requires:       re2-devel
+Requires:       snappy-devel
+Requires:       utf8proc-devel
+Requires:       zlib-devel
+
+%description devel
+Libraries and header files for Apache Arrow C++.
+
+%files devel
+%dir %{_includedir}/arrow/
+     %{_includedir}/arrow/*
+%exclude %{_includedir}/arrow/dataset/
+%exclude %{_includedir}/arrow/acero/
+%{_libdir}/cmake/Arrow/
+%{_libdir}/libarrow.so
+%{_libdir}/pkgconfig/arrow.pc
+%{_libdir}/pkgconfig/arrow-compute.pc
+%{_libdir}/pkgconfig/arrow-csv.pc
+%{_libdir}/pkgconfig/arrow-filesystem.pc
+%{_libdir}/pkgconfig/arrow-json.pc
+%{_datadir}/arrow/gdb/gdb_arrow.py
+%{_datadir}/gdb/auto-load%{_libdir}/libarrow.so.*-gdb.py
+
+%package dataset-libs
+Summary:        C++ library to read and write semantic datasets
+Requires:       %{name}%{?_isa} = %{version}-%{release}
+Requires:       %{name}-doc = %{version}-%{release}
+
+%description dataset-libs
+This package contains the libraries for Apache Arrow dataset.
+
+%files dataset-libs
+%{_libdir}/libarrow_dataset.so.*
+
+%package dataset-devel
+Summary:        Libraries and header files for Apache Arrow dataset
+Requires:       %{name}-acero-devel%{?_isa} = %{version}-%{release}
+Requires:       %{name}-dataset-libs%{?_isa} = %{version}-%{release}
+
+%description dataset-devel
+Libraries and header files for Apache Arrow dataset.
+
+%files dataset-devel
+%dir %{_includedir}/arrow/dataset/
+     %{_includedir}/arrow/dataset/*
+%{_libdir}/cmake/ArrowDataset/*.cmake
+%{_libdir}/libarrow_dataset.so
+%{_libdir}/pkgconfig/arrow-dataset.pc
+
+%package acero-libs
+Summary:        C++ library for Apache Arrow Acero
+Requires:       %{name}%{?_isa} = %{version}-%{release}
+Requires:       %{name}-doc = %{version}-%{release}
+
+%description acero-libs
+This package contains the libraries for Apache Arrow Acero.
+
+%files acero-libs
+%{_libdir}/libarrow_acero.so.*
+
+%package acero-devel
+Summary:        Libraries for Apache Arrow Acero
+Requires:       %{name}-devel%{?_isa} = %{version}-%{release}
+Requires:       %{name}-acero-libs%{?_isa} = %{version}-%{release}
+
+%description acero-devel
+Libraries and header files for Apache Arrow Acero.
+
+%files acero-devel
+%{_includedir}/arrow/acero/
+%{_libdir}/cmake/ArrowAcero/*.cmake
+%{_libdir}/libarrow_acero.so
+%{_libdir}/pkgconfig/arrow-acero.pc
+
+%package python-libs
+Summary:        Python integration library for Apache Arrow
+Requires:       %{name}%{?_isa} = %{version}-%{release}
+Requires:       python3-numpy
+
+%description python-libs
+This package contains the Python integration library for Apache Arrow.
+
+%files python-libs
+%{python3_sitearch}/pyarrow/libarrow_python.so
+
+%package python-devel
+Summary:        Libraries and header files for Python integration library
+Requires:       %{name}%{?_isa} = %{version}-%{release}
+Requires:       %{name}-devel%{?_isa} = %{version}-%{release}
+Requires:       %{name}-python-libs%{?_isa} = %{version}-%{release}
+Requires:       python3-devel
+
+%description python-devel
+Libraries and header files for Python integration library for Apache Arrow.
+
+%files python-devel
+%dir %{python3_sitearch}/pyarrow/include/arrow/python
+     %{python3_sitearch}/pyarrow/include/arrow/python/*
+
+%package -n python3-pyarrow-core
+Summary:        Python library for Apache Arrow without Parquet
+Requires:       %{name}-python-libs%{?_isa} = %{version}-%{release}
+Conflicts:      python3-pyarrow
+
+%description -n python3-pyarrow-core
+Python bindings for Apache Arrow with CSV, IPC, Compute and Dataset support,
+built without Parquet or Thrift.
+
+%files -n python3-pyarrow-core -f %{pyproject_files}
+%exclude %{python3_sitearch}/pyarrow/libarrow_python.so
+%exclude %{python3_sitearch}/pyarrow/lib_api.h
+%exclude %{python3_sitearch}/pyarrow/include
+
+%package -n python3-pyarrow-devel
+Summary:        Development files for python3-pyarrow-core
+Requires:       python3-pyarrow-core%{?_isa} = %{version}-%{release}
+Requires:       %{name}-python-devel%{?_isa} = %{version}-%{release}
+
+%description -n python3-pyarrow-devel
+Development files for Python extensions using PyArrow.
+
+%files -n python3-pyarrow-devel
+%{python3_sitearch}/pyarrow/lib_api.h
+%{python3_sitearch}/pyarrow/include
+%exclude %{python3_sitearch}/pyarrow/include/arrow/python
+
+%prep
+%autosetup -n apache-arrow-%{version}
+sed -i -e 's/^version_file = /write_to = /' \
+       -e "s|'pyarrow/_generated_version.py'|'python/pyarrow/_generated_version.py'|" \
+       -e '/^where = /a include = ["pyarrow*"]' python/pyproject.toml
+
+%build
+pushd cpp
+%cmake -GNinja \
+  -DARROW_DEPENDENCY_SOURCE=SYSTEM \
+  -DARROW_BUILD_STATIC=OFF \
+  -DARROW_JEMALLOC=OFF \
+  -DARROW_SIMD_LEVEL=NONE \
+  -DARROW_CSV=ON \
+  -DARROW_COMPUTE=ON \
+  -DARROW_DATASET=ON \
+  -DARROW_IPC=ON \
+  -DARROW_JSON=ON \
+  -DARROW_PARQUET=OFF \
+  -DARROW_WITH_THRIFT=OFF \
+  -DARROW_WITH_BROTLI=ON \
+  -DARROW_WITH_BZ2=ON \
+  -DARROW_WITH_LZ4=ON \
+  -DARROW_WITH_SNAPPY=ON \
+  -DARROW_WITH_ZLIB=ON \
+  -DARROW_WITH_ZSTD=ON \
+  -DARROW_USE_CCACHE=OFF \
+  -DCMAKE_UNITY_BUILD=ON \
+  -DCMAKE_BUILD_TYPE=RelWithDebInfo
+%cmake_build
+DESTDIR="$PWD/stage" %__cmake --install "%{__cmake_builddir}"
+popd
+
+pushd python
+export CMAKE_PREFIX_PATH="$PWD/../cpp/stage%{_prefix}"
+export PYARROW_WITH_PARQUET=0
+export PYARROW_WITH_PARQUET_ENCRYPTION=0
+export PYARROW_PARALLEL=%{_smp_build_ncpus}
+export PYARROW_INSTALL_TESTS=0
+%pyproject_wheel
+popd
+
+%install
+pushd cpp
+%cmake_install
+popd
+
+pushd python
+%pyproject_install
+%pyproject_save_files pyarrow
+popd
+
+%check
+export LD_LIBRARY_PATH="%{buildroot}%{_libdir}"
+PYTHONPATH="%{buildroot}%{python3_sitearch}" %{python3} -s - <<'PY'
+import numpy as np
+import pyarrow as pa
+import pyarrow.compute as pc
+import pyarrow.csv as csv
+import pyarrow.dataset
+import pyarrow.ipc as ipc
+
+assert pa.__version__ == "%{version}"
+table = csv.read_csv(pa.BufferReader(b"value\n1\n2\n"))
+assert pc.sum(table["value"]).as_py() == 3
+np.testing.assert_array_equal(table["value"].to_numpy(), [1, 2])
+output = pa.BufferOutputStream()
+with ipc.new_stream(output, table.schema) as writer:
+    writer.write_table(table)
+assert ipc.open_stream(output.getvalue()).read_all().equals(table)
+PY
