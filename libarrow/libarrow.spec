@@ -1,4 +1,5 @@
 # Based on EPEL 10 libarrow-17.0.0-10 (Fedora dist-git f0a5edcd3f42).
+%global debug_package %{nil}
 Name:           libarrow
 Version:        17.0.0
 Release:        11%{?dist}
