@@ -1,5 +1,5 @@
 %global pypi_name yapf
-%global commit a2296d4492124f367ebf9b4b802648399c61ce08
+%global tag 2701.1
 
 %global desc %{expand: \
 YAPF Introduction Most of the current formatters for Python e.g., autopep8, and
@@ -13,15 +13,13 @@ be}
 
 Name:           python-%{pypi_name}
 Version:        0.43.0
-Release:        2612.3%{?dist}
+Release:        %{tag}%{?dist}
 Summary:        A formatter for Python code
 # All code is under Apache-2.0 except bundled lib2to3  which is under PSF-2.0
 License:        Apache-2.0 AND PSF-2.0
 
 URL:            %{forgeurl}
-Source0:        %{forgeurl}/archive/%{commit}/yapf-%{commit}.tar.gz
-Patch:          fix_installed_modules.patch
-Patch:          fix_tox_requirements.patch
+Source0:        %{forgeurl}/archive/%{tag}/yapf-%{tag}.tar.gz
 
 BuildArch:      noarch
  
@@ -58,7 +56,7 @@ Requires:      vim-common
 Enable formatting when using Vim.
 
 %prep
-%autosetup -p1 -n yapf-%{commit}
+%autosetup -n yapf-%{tag}
 
 # Remove shebang
 sed -i '/^#!/d' third_party/yapf_third_party/_ylib2to3/pgen2/token.py
