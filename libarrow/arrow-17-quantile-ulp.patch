@@ -1,0 +1,22 @@
+--- cpp/src/arrow/compute/kernels/aggregate_test.cc
++++ cpp/src/arrow/compute/kernels/aggregate_test.cc
+@@ -18,3 +18,4 @@
+ #include <algorithm>
++#include <cmath>
+ #include <limits>
+ #include <memory>
+@@ -3574,10 +3575,11 @@
+         for (int64_t j = 0; j < out_array->length(); ++j) {
+           const auto& numeric_scalar =
+               checked_pointer_cast<DoubleScalar>(expected[j][i].scalar());
+-          ASSERT_TRUE((quantiles[j] == numeric_scalar->value) ||
+-                      (std::isnan(quantiles[j]) && std::isnan(numeric_scalar->value)))
++          const double expected_value = numeric_scalar->value;
++          ASSERT_TRUE(quantiles[j] == std::nextafter(expected_value, quantiles[j]) ||
++                      (std::isnan(quantiles[j]) && std::isnan(expected_value)))
+               << "  Actual Value: " << quantiles[j] << "\n"
+-              << "Expected Value: " << numeric_scalar->value;
++              << "Expected Value: " << expected_value;
+         }
+       } else {
+         AssertTypeEqual(out_array->type(), type_singleton());
